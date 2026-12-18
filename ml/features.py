@@ -88,3 +88,32 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.reset_index()
 
     return df.sort_values(["timestamp", "transaction_id"]).reset_index(drop=True)
+
+
+def features_from_transaction(tx: dict, global_median_amount: float) -> pd.DataFrame:
+    """Tek bir işlemi (API isteği) modelin beklediği tek satırlık DataFrame'e çevirir.
+
+    `add_features` ile AYNI hesaplamaları yapar; farkı, müşteri geçmişinden gelen
+    bilgileri (ortalama tutar, son işlem zamanı vb.) hazır olarak almasıdır.
+    Bu bilgileri Java backend veritabanından hesaplayıp gönderir.
+    """
+    ts = pd.Timestamp(tx["timestamp"])
+    amount = float(tx["amount"])
+    avg = tx.get("customer_avg_amount") or global_median_amount
+    since = tx.get("seconds_since_last_tx")
+    row = {
+        "amount_log": np.log1p(amount),
+        "amount_to_customer_avg": amount / avg,
+        "hour": ts.hour,
+        "is_night": int(0 <= ts.hour <= 5),
+        "day_of_week": ts.dayofweek,
+        "is_other_city": int(tx["city"] != tx["home_city"]),
+        "is_new_device": int(bool(tx.get("is_new_device", False))),
+        "seconds_since_last_tx": float(since) if since is not None else 30 * 24 * 3600.0,
+        "tx_count_last_1h": int(tx.get("tx_count_last_1h") or 0),
+        "amount_sum_last_24h_log": np.log1p(float(tx.get("amount_sum_last_24h") or 0.0)),
+        "account_age_days": int(tx["account_age_days"]),
+        "merchant_category": tx.get("merchant_category") or "unknown",
+        "transaction_type": tx["transaction_type"],
+    }
+    return pd.DataFrame([row])[NUMERIC_FEATURES + CATEGORICAL_FEATURES]
