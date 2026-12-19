@@ -1,0 +1,74 @@
+# Tüm sistemi tek komutla başlatır (proje klasöründe):
+#   docker compose up --build
+#
+# Servisler:
+#   postgres   -> Veritabanı                       (localhost:5432)
+#   model-api  -> Python model servisi (FastAPI)   http://localhost:8000/docs
+#   backend    -> Java Spring Boot backend         http://localhost:8080/api/stats
+#   jupyter    -> Notebook'lar ve simülatör        http://localhost:8888
+#
+# Not: model-api, models/fraud_model.joblib dosyasını kullanır. Bu dosya yoksa önce
+# Jupyter'de notebooks/02_model_training.ipynb'yi çalıştırıp modeli eğit.
+#
+# DİKKAT: Şifreler sadece yerel geliştirme içindir.
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: fraud
+      POSTGRES_USER: fraud
+      POSTGRES_PASSWORD: fraud
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fraud -d fraud"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  model-api:
+    build:
+      context: .
+      dockerfile: model_api/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./models:/app/models:ro   # Model yeniden eğitilince imajı yeniden derlemeye gerek kalmaz
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/fraud
+      DB_USER: fraud
+      DB_PASSWORD: fraud
+      MODEL_API_URL: http://model-api:8000
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      model-api:
+        condition: service_healthy
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: docker/jupyter.Dockerfile
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - .:/workspace
+
+volumes:
+  pgdata:

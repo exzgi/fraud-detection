@@ -24,7 +24,15 @@ from ml.explain import explain
 from ml.features import features_from_transaction
 
 MODEL_PATH = Path(os.getenv("MODEL_PATH", Path(__file__).resolve().parent.parent / "models" / "fraud_model.joblib"))
+if not MODEL_PATH.exists():
+    raise SystemExit(
+        f"Model dosyası bulunamadı: {MODEL_PATH}\n"
+        "Önce Jupyter'de notebooks/02_model_training.ipynb'yi çalıştırarak modeli eğit."
+    )
 bundle = joblib.load(MODEL_PATH)
+# Tek tek gelen isteklerde paralel çalışma (n_jobs=-1) hızlandırmaz, aksine yavaşlatır.
+if hasattr(bundle["model"], "named_steps") and hasattr(bundle["model"].named_steps.get("clf"), "n_jobs"):
+    bundle["model"].named_steps["clf"].n_jobs = 1
 
 app = FastAPI(
     title="Fraud Detection Model API (eğitim amaçlı prototip)",

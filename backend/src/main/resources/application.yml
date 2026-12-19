@@ -1,0 +1,27 @@
+# Değerler ortam değişkenleriyle (docker-compose.yml) değiştirilebilir.
+spring:
+  application:
+    name: fraud-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fraud}
+    username: ${DB_USER:fraud}
+    password: ${DB_PASSWORD:fraud}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Şemayı Flyway yönetir (db/migration), Hibernate sadece kontrol eder
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+
+model-api:
+  base-url: ${MODEL_API_URL:http://localhost:8000}
+  timeout-seconds: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
