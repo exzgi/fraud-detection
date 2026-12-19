@@ -14,5 +14,7 @@ public interface TransactionRepository extends JpaRepository<TransactionRecord, 
 
     Page<TransactionRecord> findBySource(TransactionRecord.Source source, Pageable pageable);
 
+    Optional<TransactionRecord> findFirstByCustomerIdOrderByOccurredAtDesc(String customerId);
+
     Page<TransactionRecord> findBySourceAndSuspiciousTrue(TransactionRecord.Source source, Pageable pageable);
 }

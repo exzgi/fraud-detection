@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Dolandırıcılık Tespit Paneli'">Panel</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="topbar(active)">
+    <div class="topbar">
+        <span class="brand">Dolandırıcılık Tespit Paneli</span>
+        <nav>
+            <a th:href="@{/}" th:classappend="${active == 'dashboard'} ? 'active'">Panel</a>
+            <a th:href="@{/test}" th:classappend="${active == 'test'} ? 'active'">İşlem test et</a>
+            <a th:href="@{/api/stats}">API (JSON)</a>
+        </nav>
+    </div>
+    <div class="banner">
+        Eğitim amaçlı prototip. Tüm işlemler sentetik veriden üretilmiştir; gerçek bir dolandırıcılık tespit sistemi değildir.
+    </div>
+</header>
+</body>
+</html>

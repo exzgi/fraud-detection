@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{fragments/layout :: head('Panel')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('dashboard')}"></header>
+<main>
+    <h1>Genel bakış</h1>
+    <p class="muted small">Canlı skorlanan işlemler. Veriyi doldurmak için Jupyter terminalinde <code>python simulator/replay.py</code> çalıştır.</p>
+
+    <section class="grid kpis">
+        <div class="card tile">
+            <div class="label">Skorlanan işlem</div>
+            <div class="value" th:text="${#numbers.formatInteger(stats.scoredTransactions, 1, 'POINT')}">0</div>
+            <div class="sub" th:text="${#numbers.formatInteger(stats.importedHistory, 1, 'POINT')} + ' geçmiş işlem üzerinden'">geçmiş</div>
+        </div>
+        <div class="card tile">
+            <div class="label">Şüpheli işaretlenen</div>
+            <div class="value" th:text="${#numbers.formatInteger(stats.suspiciousTransactions, 1, 'POINT')}">0</div>
+            <div class="sub" th:text="'Oran: %' + ${#numbers.formatDecimal(stats.suspiciousRate * 100, 1, 'POINT', 2, 'COMMA')}">oran</div>
+        </div>
+        <div class="card tile" title="Gerçek dolandırıcılıkların ne kadarı yakalandı (recall)">
+            <div class="label">Yakalanan dolandırıcılık</div>
+            <div class="value" th:text="'%' + ${#numbers.formatDecimal(stats.simulation.recall * 100, 1, 'POINT', 1, 'COMMA')}">0</div>
+            <div class="sub" th:text="${stats.simulation.truePositives} + ' / ' + ${stats.simulation.truePositives + stats.simulation.falseNegatives} + ' (recall)'">recall</div>
+        </div>
+        <div class="card tile" title="Şüpheli işaretlenenlerin ne kadarı gerçekten dolandırıcılık (precision)">
+            <div class="label">İşaretlemelerin isabeti</div>
+            <div class="value" th:text="'%' + ${#numbers.formatDecimal(stats.simulation.precision * 100, 1, 'POINT', 1, 'COMMA')}">0</div>
+            <div class="sub" th:text="${stats.simulation.truePositives} + ' / ' + ${stats.simulation.truePositives + stats.simulation.falsePositives} + ' (precision)'">precision</div>
+        </div>
+        <div class="card tile" title="Normal işlemlerin ne kadarı yanlışlıkla işaretlendi">
+            <div class="label">Yanlış alarm oranı</div>
+            <div class="value" th:text="'%' + ${#numbers.formatDecimal(stats.simulation.falsePositiveRate * 100, 1, 'POINT', 2, 'COMMA')}">0</div>
+            <div class="sub" th:text="${stats.simulation.falsePositives} + ' masum işlem işaretlendi'">fp</div>
+        </div>
+    </section>
+    <p class="muted small" style="margin-top:-6px">Son üç kutu simülasyondur: sentetik verideki gerçek etiketlerle hesaplanır. Gerçek bir sistemde bu bilgi ancak haftalar sonra, müşteri itirazlarıyla öğrenilir.</p>
+
+    <section class="grid two-col" style="margin-top:16px">
+        <div class="card">
+            <h2>En sık görülen ana sebep</h2>
+            <p class="muted small" style="margin-top:-6px">Şüpheli işlemlerde skora en çok katkı yapan özellik</p>
+            <div th:if="${#lists.isEmpty(stats.topReasons)}" class="empty">Henüz şüpheli işlem yok.</div>
+            <ul class="bars" th:unless="${#lists.isEmpty(stats.topReasons)}"
+                th:with="maxCount=${stats.topReasons[0].count}">
+                <li th:each="r : ${stats.topReasons}" th:title="'Örnek: ' + ${r.example}">
+                    <span class="name" th:text="${labels.of(r.feature)}">özellik</span>
+                    <span class="bar-track"><span class="bar" th:style="'display:block;width:' + ${r.count * 100 / maxCount} + '%'"></span></span>
+                    <span class="num" th:text="${r.count}">0</span>
+                </li>
+            </ul>
+        </div>
+        <div class="card">
+            <h2>Nasıl çalışıyor?</h2>
+            <ol class="small" style="margin:0; padding-left:18px; line-height:1.7">
+                <li>Java backend yeni işlemi alır.</li>
+                <li>PostgreSQL'deki geçmişten müşterinin davranışını hesaplar: ortalama harcama, son işlem zamanı, cihaz, son 1 saat ve 24 saat.</li>
+                <li>Python model API'sine (Random Forest) sorar. Model skor, karar ve "neden şüpheli" sebeplerini döndürür.</li>
+                <li>Sonuç veritabanına kaydedilir ve bu panelde gösterilir.</li>
+            </ol>
+            <p class="small muted" style="margin-bottom:0">Karar eşiği, normal işlemlerin en fazla ~%0,5'i yanlışlıkla işaretlenecek şekilde seçildi.</p>
+        </div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+            <h2 style="margin:0">İşlemler</h2>
+            <div class="tabs" style="margin:0">
+                <a th:href="@{/(filter='suspicious')}" th:classappend="${filter == 'suspicious'} ? 'active'">Şüpheliler</a>
+                <a th:href="@{/(filter='all')}" th:classappend="${filter == 'all'} ? 'active'">Tümü</a>
+            </div>
+        </div>
+        <div th:if="${page.totalElements == 0}" class="empty">Gösterilecek işlem yok.</div>
+        <div style="overflow-x:auto; margin-top:12px" th:if="${page.totalElements > 0}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Zaman</th>
+                    <th>Müşteri</th>
+                    <th class="num">Tutar (TL)</th>
+                    <th>Tür / kategori</th>
+                    <th>Şehir</th>
+                    <th>Skor</th>
+                    <th>Karar</th>
+                    <th>Ana sebep</th>
+                    <th title="Sadece simülasyon">Gerçek etiket</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${page.content}">
+                    <td class="nowrap"><a th:href="@{/transactions/{id}(id=${t.transactionId})}" th:text="${#temporals.format(t.occurredAt, 'dd.MM.yyyy HH:mm')}">zaman</a></td>
+                    <td th:text="${t.customerId}">C</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(t.amount, 1, 'POINT', 2, 'COMMA')}">0</td>
+                    <td class="small"><span th:text="${t.transactionType}">tür</span><br><span class="muted" th:text="${t.merchantCategory}">kat</span></td>
+                    <td th:text="${t.city}">şehir</td>
+                    <td>
+                        <span class="meter" th:classappend="${t.suspicious} ? 'hot'">
+                            <span class="track"><span class="fill" th:style="'display:block;width:' + ${t.fraudScore * 100} + '%'"></span></span>
+                            <span class="val" th:text="${#numbers.formatDecimal(t.fraudScore, 1, 2)}">0</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span th:if="${t.suspicious}" class="badge critical">⚠ Şüpheli</span>
+                        <span th:unless="${t.suspicious}" class="badge neutral">✓ Normal</span>
+                    </td>
+                    <td class="small" th:text="${#lists.isEmpty(t.reasons)} ? '—' : ${t.reasons[0].text}">sebep</td>
+                    <td>
+                        <span th:if="${t.actualFraud == null}" class="muted small">—</span>
+                        <span th:if="${t.actualFraud != null and t.actualFraud}" class="badge critical">Dolandırıcılık</span>
+                        <span th:if="${t.actualFraud != null and !t.actualFraud}" class="badge good">Normal</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <span class="muted" th:text="${page.number + 1} + ' / ' + ${page.totalPages} + ' sayfa · ' + ${page.totalElements} + ' işlem'">sayfa</span>
+            <span>
+                <a th:if="${page.hasPrevious()}" th:href="@{/(filter=${filter}, page=${page.number - 1})}">← Önceki</a>
+                &nbsp;
+                <a th:if="${page.hasNext()}" th:href="@{/(filter=${filter}, page=${page.number + 1})}">Sonraki →</a>
+            </span>
+        </div>
+    </section>
+</main>
+</body>
+</html>

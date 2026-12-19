@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{fragments/layout :: head('Bulunamadı')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('')}"></header>
+<main>
+    <h1>Bulunamadı</h1>
+    <p th:text="${message}">mesaj</p>
+    <p><a th:href="@{/}">← Panele dön</a></p>
+</main>
+</body>
+</html>

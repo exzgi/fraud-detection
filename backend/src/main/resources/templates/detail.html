@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{fragments/layout :: head('İşlem ' + ${tx.transactionId})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('')}"></header>
+<main>
+    <p class="small"><a th:href="@{/}">← Panele dön</a></p>
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+        <h1 th:text="'İşlem ' + ${tx.transactionId}">İşlem</h1>
+        <span th:if="${tx.suspicious != null and tx.suspicious}" class="badge critical">⚠ Şüpheli</span>
+        <span th:if="${tx.suspicious != null and !tx.suspicious}" class="badge neutral">✓ Normal</span>
+        <span th:if="${tx.suspicious == null}" class="badge neutral">Skorlanmadı (geçmiş veri)</span>
+    </div>
+
+    <section class="grid two-col" style="margin-top:16px">
+        <div class="card" th:if="${tx.fraudScore != null}">
+            <h2>Dolandırıcılık skoru</h2>
+            <div class="score-big" th:text="${#numbers.formatDecimal(tx.fraudScore, 1, 'POINT', 3, 'COMMA')}">0</div>
+            <div class="scale" th:classappend="${tx.suspicious} ? 'hot'">
+                <div class="fill" th:style="'width:' + ${tx.fraudScore * 100} + '%'"></div>
+                <div class="thr" th:style="'left:' + ${tx.threshold * 100} + '%'">
+                    <span th:text="'eşik ' + ${#numbers.formatDecimal(tx.threshold, 1, 'POINT', 2, 'COMMA')}">eşik</span>
+                </div>
+            </div>
+            <p class="small muted" style="margin:0">
+                Skor 0 ile 1 arasında. Eşiğin üstündeki işlemler şüpheli olarak işaretlenir.
+                Model: <span th:text="${tx.modelName}">model</span>
+            </p>
+        </div>
+
+        <div class="card" th:if="${tx.fraudScore != null}">
+            <h2>Neden şüpheli?</h2>
+            <div th:if="${#lists.isEmpty(tx.reasons)}" class="muted small">
+                İşlem normal bulunduğu için sebep listesi oluşturulmadı.
+            </div>
+            <ul class="bars" th:unless="${#lists.isEmpty(tx.reasons)}"
+                th:with="maxEffect=${tx.reasons[0].effect}">
+                <li th:each="r : ${tx.reasons}" style="grid-template-columns: 1fr 120px 48px"
+                    th:title="${labels.of(r.feature)}">
+                    <span class="name" th:text="${r.text}">sebep</span>
+                    <span class="bar-track"><span class="bar" th:style="'display:block;width:' + ${r.effect * 100 / maxEffect} + '%'"></span></span>
+                    <span class="num" th:text="'+' + ${#numbers.formatDecimal(r.effect, 1, 'POINT', 2, 'COMMA')}">0</span>
+                </li>
+            </ul>
+            <p class="small muted" th:unless="${#lists.isEmpty(tx.reasons)}" style="margin-bottom:0">
+                Sayı, o özellik "tipik normal işlem" değerine çekildiğinde skorun ne kadar düştüğünü gösterir.
+            </p>
+        </div>
+    </section>
+
+    <section class="grid two-col" style="margin-top:16px">
+        <div class="card">
+            <h2>İşlem bilgileri</h2>
+            <dl class="facts">
+                <dt>Zaman</dt><dd th:text="${#temporals.format(tx.occurredAt, 'dd.MM.yyyy HH:mm:ss')}"></dd>
+                <dt>Müşteri</dt><dd th:text="${tx.customerId}"></dd>
+                <dt>Tutar</dt><dd th:text="${#numbers.formatDecimal(tx.amount, 1, 'POINT', 2, 'COMMA')} + ' TL'"></dd>
+                <dt>İşlem türü</dt><dd th:text="${tx.transactionType}"></dd>
+                <dt>Kategori</dt><dd th:text="${tx.merchantCategory}"></dd>
+                <dt>Şehir</dt><dd th:text="${tx.city}"></dd>
+                <dt>Cihaz</dt><dd th:text="${tx.deviceId}"></dd>
+                <dt>Gerçek etiket</dt>
+                <dd>
+                    <span th:if="${tx.actualFraud == null}" class="muted">Bilinmiyor (manuel test)</span>
+                    <span th:if="${tx.actualFraud != null and tx.actualFraud}" class="badge critical">Dolandırıcılık</span>
+                    <span th:if="${tx.actualFraud != null and !tx.actualFraud}" class="badge good">Normal</span>
+                    <span class="muted small" th:if="${tx.actualFraud != null}"> (simülasyon)</span>
+                </dd>
+            </dl>
+        </div>
+        <div class="card" th:if="${tx.fraudScore != null}">
+            <h2>Müşteri geçmişinden hesaplanan bağlam</h2>
+            <dl class="facts">
+                <dt>Ev şehri</dt><dd th:text="${customer != null} ? ${customer.homeCity} : '—'"></dd>
+                <dt>Ortalama harcama</dt>
+                <dd th:text="${tx.customerAvgAmount != null} ? ${#numbers.formatDecimal(tx.customerAvgAmount, 1, 'POINT', 2, 'COMMA')} + ' TL' : 'Geçmiş yok'"></dd>
+                <dt>Cihaz</dt><dd th:text="${tx.newDevice} ? 'İlk kez görülen cihaz' : 'Daha önce kullanılmış'"></dd>
+                <dt>Önceki işlemden beri</dt>
+                <dd th:text="${tx.secondsSinceLastTx != null} ? (${tx.secondsSinceLastTx < 3600} ? ${#numbers.formatDecimal(tx.secondsSinceLastTx / 60, 1, 'POINT', 0, 'COMMA')} + ' dakika' : ${#numbers.formatDecimal(tx.secondsSinceLastTx / 3600, 1, 'POINT', 1, 'COMMA')} + ' saat') : 'Geçmiş yok'"></dd>
+                <dt>Son 1 saatteki işlem</dt><dd th:text="${tx.txCountLast1h}"></dd>
+                <dt>Son 24 saatteki harcama</dt><dd th:text="${#numbers.formatDecimal(tx.amountSumLast24h, 1, 'POINT', 2, 'COMMA')} + ' TL'"></dd>
+            </dl>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -2,13 +2,13 @@
 #   docker compose up --build
 #
 # Servisler:
-#   postgres   -> Veritabanı                       (localhost:5432)
+#   postgres   -> Veritabanı                       (localhost:5433)
 #   model-api  -> Python model servisi (FastAPI)   http://localhost:8000/docs
 #   backend    -> Java Spring Boot backend         http://localhost:8080/api/stats
 #   jupyter    -> Notebook'lar ve simülatör        http://localhost:8888
 #
-# Not: model-api, models/fraud_model.joblib dosyasını kullanır. Bu dosya yoksa önce
-# Jupyter'de notebooks/02_model_training.ipynb'yi çalıştırıp modeli eğit.
+# Not: models/fraud_model.joblib yoksa model-api ilk açılışta sentetik veriyi üretip
+# modeli kendisi eğitir (1-2 dakika). Backend, model hazır olunca başlar.
 #
 # DİKKAT: Şifreler sadece yerel geliştirme içindir.
 
@@ -20,7 +20,7 @@ services:
       POSTGRES_USER: fraud
       POSTGRES_PASSWORD: fraud
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:5433:5432"   # Bilgisayardaki olası başka PostgreSQL ile çakışmasın diye 5433
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -36,12 +36,15 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
-      - ./models:/app/models:ro   # Model yeniden eğitilince imajı yeniden derlemeye gerek kalmaz
+      - ./data:/app/data          # Veri ve model proje klasöründe tutulur;
+      - ./models:/app/models      # model yeniden eğitilince imajı yeniden derlemeye gerek kalmaz
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
+      interval: 60s          # Açıldıktan sonra dakikada bir kontrol (loglar kalabalıklaşmasın)
+      start_period: 300s     # İlk açılışta model eğitimi için süre
+      start_interval: 3s     # Açılış sırasında sık kontrol
+      timeout: 5s
+      retries: 3
 
   backend:
     build:

@@ -1,0 +1,145 @@
+/* Dolandırıcılık Tespit Paneli — sade, açık/koyu tema destekli stil */
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --border: #e3e5e8;
+  --text: #191919;
+  --text-2: #666666;
+  --accent: #257de0;          /* tek seri rengi (mavi) */
+  --accent-track: #cce3fd;    /* aynı rampanın açık tonu */
+  --critical: #dc3c3d;
+  --critical-bg: #fdecec;
+  --good: #0a7d1d;
+  --good-bg: #e7f6ea;
+  --neutral-bg: #eef0f3;
+  --banner-bg: #fff6e0;
+  --banner-text: #6b4b00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111213;
+    --surface: #191919;
+    --border: #2e3033;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --accent: #338ced;
+    --accent-track: #1b3556;
+    --critical: #eb6263;
+    --critical-bg: #3a1d1e;
+    --good: #3ec45a;
+    --good-bg: #16301b;
+    --neutral-bg: #26282b;
+    --banner-bg: #2f2814;
+    --banner-text: #f1d48a;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  display: flex; align-items: center; gap: 24px;
+  padding: 14px 32px; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.topbar .brand { font-weight: 650; font-size: 17px; color: var(--text); }
+.topbar nav { display: flex; gap: 18px; }
+.topbar nav a { color: var(--text-2); font-weight: 500; }
+.topbar nav a.active { color: var(--text); }
+
+.banner {
+  background: var(--banner-bg); color: var(--banner-text);
+  padding: 8px 32px; font-size: 13px;
+}
+
+main { max-width: 1240px; margin: 0 auto; padding: 24px 32px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+.muted { color: var(--text-2); }
+.small { font-size: 13px; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 18px 20px;
+}
+.grid { display: grid; gap: 16px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 18px 0; }
+.two-col { grid-template-columns: 1fr 1fr; }
+@media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+
+/* Stat tile */
+.tile .label { color: var(--text-2); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+.section-label { color: var(--text-2); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin: 4px 0 -8px; }
+
+/* Yatay çubuklar (tek seri) */
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars li { display: grid; grid-template-columns: 190px 1fr 44px; gap: 10px; align-items: center; padding: 5px 0; }
+.bars .bar-track { height: 10px; background: transparent; }
+.bars .bar { height: 10px; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bars .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.bars .name { font-size: 14px; }
+.bars li[title] { cursor: default; }
+
+/* Tablo */
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.tabs a { padding: 6px 12px; border-radius: 6px; color: var(--text-2); border: 1px solid var(--border); }
+.tabs a.active { background: var(--text); color: var(--surface); border-color: var(--text); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--text-2); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:hover td { background: var(--neutral-bg); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+
+/* Skor göstergesi (meter) */
+.meter { display: inline-flex; align-items: center; gap: 8px; }
+.meter .track { width: 70px; height: 6px; border-radius: 3px; background: var(--accent-track); position: relative; overflow: hidden; }
+.meter .fill { height: 100%; background: var(--accent); border-radius: 3px; }
+.meter.hot .track { background: var(--critical-bg); }
+.meter.hot .fill { background: var(--critical); }
+.meter .val { font-variant-numeric: tabular-nums; min-width: 38px; }
+
+/* Rozetler: renk + ikon + metin (renk tek başına anlam taşımaz) */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge.critical { background: var(--critical-bg); color: var(--critical); }
+.badge.good { background: var(--good-bg); color: var(--good); }
+.badge.neutral { background: var(--neutral-bg); color: var(--text-2); }
+
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; }
+
+/* Detay sayfası */
+dl.facts { display: grid; grid-template-columns: 200px 1fr; gap: 8px 16px; margin: 0; }
+dl.facts dt { color: var(--text-2); }
+dl.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.score-big { font-size: 40px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.scale { position: relative; height: 10px; border-radius: 5px; background: var(--accent-track); margin: 10px 0 22px; }
+.scale .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--accent); }
+.scale.hot { background: var(--critical-bg); }
+.scale.hot .fill { background: var(--critical); }
+.scale .thr { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+.scale .thr span { position: absolute; top: 16px; transform: translateX(-50%); font-size: 11px; color: var(--text-2); white-space: nowrap; }
+
+/* Form */
+form.stack { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; max-width: 720px; }
+form.stack label { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+form.stack input, form.stack select {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+}
+form.stack .check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+form.stack .full { grid-column: 1 / -1; }
+button.primary { font: inherit; font-weight: 600; background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; cursor: pointer; }
+.error { background: var(--critical-bg); color: var(--critical); padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; }
+.empty { padding: 28px; text-align: center; color: var(--text-2); }
